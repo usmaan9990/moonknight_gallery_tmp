@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "npx serve out",
     "process": "node --env-file-if-exists=.env.local up_im/process.mjs",
-    "upload": "node --env-file=.env.local up_im/upload.mjs"
+    "upload": "node --env-file=.env.local up_im/upload.mjs",
+    "qr": "node qr/make-qr.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.1.0",
@@ -23,6 +24,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "qrcode": "^1.5.4",
     "sharp": "^0.35.6",
     "typescript": "^5.6.0"
   },
