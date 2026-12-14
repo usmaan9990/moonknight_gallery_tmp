@@ -8,8 +8,9 @@ export const site = {
   est: 'EST. [YEAR] — [CITY]',
   spec: 'AF-S · 85MM · F/1.4',
 
-  // Pick photos by ID. The ID is the file name in up_im/out/t without ".webp"
-  // (e.g. 'weddings-img-0412'). A local file like '/logo.png' (from /public) also works.
+  // Pick photos by ID. The ID is the file name in public/images/thumbs without ".webp"
+  // (e.g. 'weddings-img-0412'), or the `id` column in src/data/gallery.csv.
+  // A file you put in public/images yourself also works, e.g. '/images/logo.png'.
   // Leave '' to auto-pick from the gallery.
   images: {
     logo: '',        // empty = crescent-moon mark
@@ -21,7 +22,7 @@ export const site = {
   // Photos shown in the curved strip, in this order (IDs). Empty = auto-pick.
   featured: [] as string[],
 
-  // Photos uploaded to R2 but kept off the website (IDs).
+  // Photos that are processed but kept off the website (IDs).
   hidden: [] as string[],
 
   about:

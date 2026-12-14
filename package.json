@@ -6,8 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "npx serve out",
-    "process": "node --env-file-if-exists=.env.local up_im/process.mjs",
-    "upload": "node --env-file=.env.local up_im/upload.mjs",
+    "process": "node up_im/process.mjs",
     "qr": "node qr/make-qr.mjs"
   },
   "dependencies": {
@@ -20,7 +19,6 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@aws-sdk/client-s3": "^3.700.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
@@ -29,6 +27,6 @@
     "typescript": "^5.6.0"
   },
   "engines": {
-    "node": ">=22.9"
+    "node": ">=20.11"
   }
 }

@@ -4,24 +4,20 @@ export type GalleryItem = {
   original?: string; // file name in up_im/originals
   w: number;
   h: number;
-  thumb: string;     // path in the bucket, e.g. "t/weddings-img-0412.webp"
-  full: string;      // path in the bucket, e.g. "f/weddings-img-0412.webp"
-  thumbUrl?: string; // public URL (what the browser loads), written by `npm run process`
-  fullUrl?: string;
+  thumb: string;     // file in public/images, e.g. "/images/thumbs/weddings-img-0412.webp"
+  full: string;      // file in public/images, e.g. "/images/full/weddings-img-0412.webp"
   title?: string;
 };
 
-// Fallback only: gallery.json already carries full public URLs (thumbUrl / fullUrl).
-// This base is used for paths without a URL (e.g. a logo given as 'f/logo.webp').
-export const IMG_BASE = (process.env.NEXT_PUBLIC_IMG_BASE || 'https://img.moonknight.site').replace(/\/$/, '');
-
+// Photos live in public/images, so a bare name like "logo.png" means /images/logo.png.
+// Full web addresses and paths starting with "/" are used as they are.
 export function imgUrl(path?: string): string {
   if (!path) return '';
   if (/^(https?:)?\/\//.test(path) || path.startsWith('/')) return path;
-  return `${IMG_BASE}/${path}`;
+  return `/images/${path}`;
 }
 
-// Accepts a photo id ("weddings-img-0412"), an R2 path ("f/x.webp") or a local path ("/logo.png")
+// Accepts a photo id ("weddings-img-0412") or a file in public/images ("logo.png", "/images/logo.png")
 export function resolveImage(value: string | undefined, items: GalleryItem[]): string {
   if (!value) return '';
   const hit = items.find((i) => i.id === value);
@@ -30,9 +26,9 @@ export function resolveImage(value: string | undefined, items: GalleryItem[]): s
   return imgUrl(value);
 }
 
-// Public URL the browser loads for a photo
-export const thumbSrc = (i: GalleryItem) => i.thumbUrl || imgUrl(i.thumb);
-export const fullSrc = (i: GalleryItem) => i.fullUrl || imgUrl(i.full);
+// What the browser loads for a photo
+export const thumbSrc = (i: GalleryItem) => imgUrl(i.thumb);
+export const fullSrc = (i: GalleryItem) => imgUrl(i.full);
 
 export function catLabel(slug: string): string {
   return slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());

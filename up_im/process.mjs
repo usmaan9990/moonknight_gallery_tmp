@@ -1,17 +1,19 @@
 // Reads photos from up_im/originals (sub-folders = categories) and writes:
-//   up_im/out/t, up_im/out/f   thumbnails + display copies (these get uploaded to R2)
-//   src/data/gallery.json      the list the website reads (includes public URLs)
-//   src/data/gallery.csv       the same list as a table for humans (open in Excel / Google Sheets)
+//   public/images/thumbs, public/images/full   WebP copies, served by the website itself
+//   src/data/gallery.json                      the list the website reads
+//   src/data/gallery.csv                       the same list as a table (open in Excel / Google Sheets)
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
 const HERE = import.meta.dirname;
 const SRC = path.join(HERE, 'originals');
-const OUT = path.join(HERE, 'out');
+const IMAGES = path.join(HERE, '..', 'public', 'images');
+const THUMBS = path.join(IMAGES, 'thumbs');
+const FULL = path.join(IMAGES, 'full');
 const DATA_DIR = path.join(HERE, '..', 'src', 'data');
-// Public address of the R2 bucket (override with NEXT_PUBLIC_IMG_BASE in .env.local)
-const IMG_BASE = (process.env.NEXT_PUBLIC_IMG_BASE || 'https://img.moonknight.site').replace(/\/$/, '');
+// Only used to make absolute links in gallery.csv (so previews work in Google Sheets)
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://moonknight.site').replace(/\/$/, '');
 const THUMB_W = 400;   // grid thumbnail width
 const FULL_W = 1600;   // lightbox image width
 const EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff']);
@@ -43,13 +45,15 @@ async function pool(items, worker, size) {
   );
 }
 
-// Table for humans. "preview" shows the thumbnail in Google Sheets / Excel 365 (=IMAGE).
+// Table for humans. thumbUrl/fullUrl are the live addresses; "preview" shows the thumbnail
+// in Google Sheets / Excel 365 (=IMAGE) once the site is deployed.
 function toCsv(rows) {
   const cols = ['id', 'category', 'original', 'w', 'h', 'thumb', 'full', 'thumbUrl', 'fullUrl', 'title'];
   const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = [[...cols, 'preview'].map(q).join(',')];
   for (const r of rows) {
-    lines.push([...cols.map((c) => q(r[c])), `=IMAGE("${r.thumbUrl}")`].join(','));
+    const row = { ...r, thumbUrl: SITE_URL + r.thumb, fullUrl: SITE_URL + r.full };
+    lines.push([...cols.map((c) => q(row[c])), `=IMAGE("${row.thumbUrl}")`].join(','));
   }
   return '\uFEFF' + lines.join('\r\n') + '\r\n'; // BOM so Excel reads UTF-8
 }
@@ -68,9 +72,11 @@ async function main() {
     process.exit(1);
   }
 
-  await fs.rm(OUT, { recursive: true, force: true });
-  await fs.mkdir(path.join(OUT, 't'), { recursive: true });
-  await fs.mkdir(path.join(OUT, 'f'), { recursive: true });
+  // Start clean, but only touch our two folders: other files in public/images (logo, etc.) are left alone
+  await fs.rm(THUMBS, { recursive: true, force: true });
+  await fs.rm(FULL, { recursive: true, force: true });
+  await fs.mkdir(THUMBS, { recursive: true });
+  await fs.mkdir(FULL, { recursive: true });
 
   // ids come from the file name (stable even if photos are added or removed later):
   // originals/weddings/IMG_0412.jpg  ->  weddings-img-0412
@@ -98,22 +104,20 @@ async function main() {
           .clone()
           .resize({ width: THUMB_W, withoutEnlargement: true })
           .webp({ quality: 72 })
-          .toFile(path.join(OUT, 't', `${job.id}.webp`));
+          .toFile(path.join(THUMBS, `${job.id}.webp`));
         const info = await base
           .clone()
           .resize({ width: FULL_W, withoutEnlargement: true })
           .webp({ quality: 80 })
-          .toFile(path.join(OUT, 'f', `${job.id}.webp`));
+          .toFile(path.join(FULL, `${job.id}.webp`));
         manifest[idx] = {
           id: job.id,
           category: job.category,
           original: path.relative(SRC, job.file).split(path.sep).join('/'),
           w: info.width,
           h: info.height,
-          thumb: `t/${job.id}.webp`,
-          full: `f/${job.id}.webp`,
-          thumbUrl: `${IMG_BASE}/t/${job.id}.webp`,
-          fullUrl: `${IMG_BASE}/f/${job.id}.webp`,
+          thumb: `/images/thumbs/${job.id}.webp`,
+          full: `/images/full/${job.id}.webp`,
           title: '',
         };
       } catch (err) {
@@ -128,13 +132,13 @@ async function main() {
 
   const clean = manifest.filter(Boolean);
   const json = JSON.stringify(clean, null, 2);
-  await fs.writeFile(path.join(OUT, 'gallery.json'), json);
   await fs.mkdir(DATA_DIR, { recursive: true });
   await fs.writeFile(path.join(DATA_DIR, 'gallery.json'), json);
   await fs.writeFile(path.join(DATA_DIR, 'gallery.csv'), toCsv(clean));
   console.log(`\nDone. ${clean.length} images, ${failed} failed.`);
-  console.log(`Output: ${OUT}`);
+  console.log(`Photos: ${IMAGES}`);
   console.log(`Updated ${path.join(DATA_DIR, 'gallery.json')} and gallery.csv`);
+  console.log('Commit public/images and src/data, then push to deploy.');
 }
 
 main();

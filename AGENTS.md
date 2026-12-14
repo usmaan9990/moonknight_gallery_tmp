@@ -1,28 +1,26 @@
-# MoonKnight gallery: agent guide
+# MoonKnight portfolio: agent guide
 
-One-page photo gallery for the studio MoonKnight, shown at a 3-day university event. Short-lived: keep it simple.
-Stack: Next.js 16 static export (`output: 'export'`) on Vercel, photos in Cloudflare R2.
+One-page photo portfolio for the studio MoonKnight. Short-lived: keep it simple.
+Stack: Next.js 16 static export (`output: 'export'`) on Vercel. Photos are static files in `public/images`.
 Next.js 16 differs from older versions: read `node_modules/next/dist/docs/` before using Next APIs.
 
 ## Rules
-- Static site only. No API routes, server actions, database or middleware.
-- Use plain `<img>`, not `next/image`. Photos load straight from R2; Vercel never serves them.
-- Never hand-write photo URLs and never commit photos. Photos come from `npm run process`.
-- Never edit `src/data/gallery.json` or `src/data/gallery.csv`. They are generated and overwritten.
-- Secrets live only in `.env.local` (R2 keys). Never commit it.
-- `artifact/` is the original design (read only): `Main.dc.html` mobile, `Desktop.dc.html` desktop, motion spec in `canvas.json`.
-  The website is allowed to diverge from it. Keep reduced-motion support.
+- Static site only. No API routes, server actions, database, middleware or external storage.
+- Use plain `<img>`, not `next/image`.
+- Never hand-write photo paths and never edit `src/data/gallery.json` or `src/data/gallery.csv`. They are generated and overwritten.
+- Never commit original photos (`up_im/originals/` is git-ignored). Commit only the resized files in `public/images`.
+- `npm run process` owns `public/images/thumbs` and `public/images/full` and deletes and recreates them.
+  Put any other image (logo, etc.) elsewhere in `public/images/` (not in those two folders).
+- No secrets are needed anywhere in this project. Never commit `.env*` files.
+- `artifact/` (if present) is the original design, read only: `Main.dc.html` mobile, `Desktop.dc.html` desktop, motion spec in `canvas.json`.
+  The website may diverge from it. Keep reduced-motion support.
 
 ## How photos reach the website
 1. Originals go in `up_im/originals/<category>/` (sub-folder = category).
-2. `npm run process` makes thumbnails (`up_im/out/t`, 400px) and display copies (`up_im/out/f`, 1600px) as WebP,
-   then writes `src/data/gallery.json` and `src/data/gallery.csv`.
-3. `npm run upload` sends `t/` and `f/` to the R2 bucket, public at `https://img.moonknight.site`.
-4. The site imports `gallery.json` at build time. Each entry has the public URLs (`thumbUrl`, `fullUrl`);
-   the browser loads photos directly from those URLs.
-5. `gallery.csv` is the same list as a table for people (open in Excel or Google Sheets; the `preview` column shows thumbnails).
-
-Changing photos or the image domain: re-run `process` and `upload`, then rebuild.
+2. `npm run process` writes WebP copies to `public/images/thumbs` (400 px) and `public/images/full` (1600 px),
+   then writes `src/data/gallery.json` (what the site imports) and `src/data/gallery.csv` (same list as a table for people).
+3. Commit `public/images` and `src/data`, push, and Vercel redeploys.
+4. The site imports `gallery.json` at build time. Each entry has `thumb` and `full`, which are site paths such as `/images/full/weddings-img-0412.webp`.
 
 ## Choosing photos for the page
 - The gallery grid shows every photo in `gallery.json` except the ones in `hidden`.
@@ -37,11 +35,12 @@ Changing photos or the image domain: re-run `process` and `upload`, then rebuild
 | `src/app/page.tsx` | Page layout and auto-picking of hero and About photos |
 | `src/app/globals.css` | All styling, mobile first, desktop from 900px |
 | `src/components/` | `Hero`, `About`, `Gallery` (strip, grid, filter), `Lightbox`, `Packages`, `Footer`, `SmoothScroll` (Lenis + GSAP) |
-| `src/lib/gallery.ts` | Photo types and URL helpers |
-| `up_im/process.mjs`, `up_im/upload.mjs` | Photo pipeline |
+| `src/lib/gallery.ts` | Photo types and path helpers |
+| `up_im/process.mjs` | Photo pipeline |
+| `qr/make-qr.mjs` | Makes the QR code for the site |
 
 ## Commands
-`npm run dev` · `npm run build` (writes `out/`) · `npm start` (serve `out/`) · `npm run process` · `npm run upload`
+`npm run dev` · `npm run build` (writes `out/`) · `npm start` (serve `out/`) · `npm run process` · `npm run qr`
 
 ## Conventions
 - TypeScript strict. `'use client'` only in components that need it.
